@@ -14,6 +14,7 @@ internal sealed class Tray : ApplicationContext
     readonly Thread worker;
     readonly SynchronizationContext ui;
     readonly bool once;
+    readonly PrintNotice notice;
     int result = 1;
 
     static string Output()
@@ -26,6 +27,7 @@ internal sealed class Tray : ApplicationContext
     Tray(bool oneJob)
     {
         once = oneJob;
+        if (!once) notice = new PrintNotice(OpenPdf, OpenDirectory);
         var menu = new ContextMenuStrip();
         status = menu.Items.Add(Waiting);
         status.Enabled = false;
@@ -41,28 +43,44 @@ internal sealed class Tray : ApplicationContext
 
     void Open(object sender, EventArgs e)
     {
-        try { Process.Start("explorer.exe", "\"" + Output() + "\""); }
+        try { OpenDirectory(Output()); }
         catch { MessageBox.Show("개인 PDF 폴더 권한을 확인하세요.", "PID-2350"); }
+    }
+
+    static void OpenDirectory(string directory)
+    {
+        if (!Directory.Exists(directory)) throw new DirectoryNotFoundException();
+        Process.Start("explorer.exe", "\"" + directory + "\"");
+    }
+
+    static void OpenPdf(string path)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException();
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Verb = "open" });
     }
 
     protected override void ExitThreadCore()
     {
         Documents.Stop.Set();
         worker.Join(5000);
+        if (notice != null) notice.Dispose();
         icon.Visible = false;
         icon.ContextMenuStrip.Dispose();
         icon.Dispose();
         base.ExitThreadCore();
     }
 
-    void State(string label, string notice = null)
+    void State(string label, Action<PrintNotice> update = null)
     {
         if (Documents.Stop.WaitOne(0)) return;
         ui.Post(delegate {
             if (Documents.Stop.WaitOne(0)) return;
-            status.Text = label;
-            icon.Text = "PID-2350 · " + label;
-            if (notice != null) icon.ShowBalloonTip(5000, "PID-2350", notice, ToolTipIcon.Info);
+            if (status.Text != label)
+            {
+                status.Text = label;
+                icon.Text = "PID-2350 · " + label;
+            }
+            if (notice != null && update != null) update(notice);
         }, null);
     }
 
@@ -84,20 +102,26 @@ internal sealed class Tray : ApplicationContext
                     string dir = Directory.CreateDirectory(Path.Combine(root, "work-" + id)).FullName;
                     try
                     {
-                        if (Capture(dir, port))
+                        if (Capture(dir, port, id))
                         {
-                            State("PDF 검증 중");
+                            State("PDF 변환 및 검증 중", n => n.Converting(id));
+                            string path = Path.Combine(root,
+                                "PID-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + id + ".pdf");
                             try
                             {
-                                Documents.Publish(dir, Path.Combine(root,
-                                    "PID-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + id + ".pdf"));
+                                Documents.Publish(dir, path);
                             }
-                            catch
+                            catch (Exception error)
                             {
-                                State("저장 실패", "PDF 검증 또는 저장에 실패했습니다. 한 건씩 다시 인쇄하세요.");
+                                string reason = error is InvalidDataException
+                                    ? "문서 형식이나 페이지 수를 확인할 수 없습니다. 한 건씩 인쇄하세요."
+                                    : error is TimeoutException ? "PDF 변환 또는 검증 시간이 초과됐습니다."
+                                    : error is UnauthorizedAccessException ? "PDF 폴더의 쓰기 권한을 확인하세요."
+                                    : "PDF 변환 또는 저장에 실패했습니다. 저장 공간과 변환 도구를 확인하세요.";
+                                State("저장 실패", n => n.Failed(id, reason));
                                 throw;
                             }
-                            State("저장 완료", "보안상의 이유로 정상 출력되었습니다.");
+                            State("저장 완료", n => n.Saved(id, path));
                             result = 0;
                         }
                     }
@@ -115,9 +139,10 @@ internal sealed class Tray : ApplicationContext
         }
     }
 
-    bool Capture(string dir, string port)
+    bool Capture(string dir, string port, string id)
     {
         bool started = false;
+        long previous = 0;
         using (var p = Documents.Start(dir, Documents.Receiver, "capture " + port + " job.ps manual", true))
         try
         {
@@ -137,8 +162,13 @@ internal sealed class Tray : ApplicationContext
                 bool complete;
                 using (var file = File.Open(part, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    if (file.Length == 0) continue;
-                    if (!started) State("문서 수신 중");
+                    long received = file.Length;
+                    if (received == 0) continue;
+                    if (received != previous)
+                    {
+                        State("문서 수신 중", n => n.Receiving(id, received));
+                        previous = received;
+                    }
                     started = true;
                     var tail = new byte[Documents.Trailer.Length];
                     if (file.Length < tail.Length) continue;
@@ -153,10 +183,14 @@ internal sealed class Tray : ApplicationContext
             }
             return false;
         }
-        catch
+        catch (Exception error)
         {
             if (started)
-                State("저장 실패", "한 건씩 인쇄하세요. 연결과 대기열을 확인하세요.");
+            {
+                string reason = error is TimeoutException ? "인쇄 데이터 수신 시간이 초과됐습니다."
+                    : "수신이 중단됐습니다. USB 연결과 인쇄 대기열을 확인하세요.";
+                State("수신 실패", n => n.Failed(id, reason));
+            }
             throw;
         }
         finally { Documents.Close(p); }
@@ -173,6 +207,7 @@ internal sealed class Tray : ApplicationContext
         {
             if (!first) return once ? 3 : 0;
             Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             using (var tray = new Tray(once)) {
                 Application.Run(tray);
                 if (once) return tray.result;

@@ -1,5 +1,9 @@
 # Resident receiver design
 
+The tray uses one non-activating WinForms popup. The first nonempty capture sample (polled every 250 ms) starts the notice. It shows received bytes in decimal units, then PDF conversion and either an error or the saved-file actions. The moving strip indicates activity without estimating a percentage. Dismissal silences the current job. Terminal notices close after about 11 seconds away from the pointer or when another job starts. Waiting for the next print does not erase a completion notice. Double-clicking the tray icon still opens the output directory.
+
+Run `./tests/notice.ps1` from the project root in a Windows desktop session for synthetic UI checks and PNG renders under `build/notice-test`. The test uses temporary files and mock open actions. It does not print or require the board.
+
 The [desktop receiver](../../README.md) targets Windows 11 x64 and .NET Framework 4.8. The Rust capture command handles one serial stream, signals READY, drains on newline and times out after 90 idle seconds. The verified Publisher driver emits DSC with an EOT suffix.
 
 Use one WinForms tray instance per session and a background loop. Match present USB parent, CDC MI_00, printer MI_02 and USBPRINT device to the unshared local PID-2350 queue and USB monitor port. Ignore storage interfaces. Recheck before finishing and retry after disconnect or inactivity. Accept one job at a time only when ready. Reject ambiguous devices, incomplete or combined captures and page discrepancies. Keep scratch files under the private user output directory, strip header metadata, run local Ghostscript with SAFER, verify with qpdf and publish by same-volume move without replacement. Dispose children and scratch files on normal cancellation.
