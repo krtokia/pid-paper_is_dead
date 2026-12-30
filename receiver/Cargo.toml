@@ -1,0 +1,10 @@
+[package]
+name = "pid-receiver"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+serialport = { version = "4.8", default-features = false }
+sha2 = "0.10"
+tempfile = "3.23"

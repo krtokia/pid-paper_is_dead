@@ -1,0 +1,8 @@
+* text=auto
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+*.md text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.rs text eol=lf
+windows/setup/manifest.pub -text

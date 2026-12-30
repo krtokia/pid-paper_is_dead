@@ -1,0 +1,7 @@
+# Resident receiver design
+
+The [desktop receiver](../../README.md) targets Windows 11 x64 and .NET Framework 4.8. The Rust capture command handles one serial stream, signals READY, drains on newline and times out after 90 idle seconds. The verified Publisher driver emits DSC with an EOT suffix.
+
+Use one WinForms tray instance per session and a background loop. Match present USB parent, CDC MI_00, printer MI_02 and USBPRINT device to the unshared local PID-2350 queue and USB monitor port. Ignore storage interfaces. Recheck before finishing and retry after disconnect or inactivity. Accept one job at a time only when ready. Reject ambiguous devices, incomplete or combined captures and page discrepancies. Keep scratch files under the private user output directory, strip header metadata, run local Ghostscript with SAFER, verify with qpdf and publish by same-volume move without replacement. Dispose children and scratch files on normal cancellation.
+
+Build with windows/app/build.ps1. In a staged directory with pid-receiver.exe, gs/bin/gswin64c.exe and qpdf/bin/qpdf.exe, run PID-2350.exe --self-test and check exit code zero. Exercise synthetic device matching, malformed boundaries, metadata, repeated conversion, PDF page validation and collision handling without opening hardware or UI. Actual tray notifications, queue/USB behavior, reconnect and print fidelity require later manual validation.
