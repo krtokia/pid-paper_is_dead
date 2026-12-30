@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 # Build an image only. Never write to USB or change Windows settings here.
-param([ValidateSet('preview','configured','r2')][string]$Mode='preview')
+param([ValidateSet('preview','configured','github')][string]$Mode='preview')
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location (Resolve-Path "$PSScriptRoot/../..")

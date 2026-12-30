@@ -10,9 +10,15 @@ Windows 앱 → PID-2350 인쇄 대기열 → USB Printer
 로컬 PDF ← qpdf 검사 ← Ghostscript ← 수신기 ← USB CDC
 ```
 
-**현재 상태** · Windows 11 x64 시제품입니다. 실물 보드에서 12건의 RAW 전송과 세로·가로 문서의 PDF 변환을 확인했습니다. 이 저장소는 소스와 빌드 절차를 제공합니다. 다른 PC에서의 설치 및 macOS는 아직 검증하지 않았습니다.
+**현재 상태** · Windows 11 x64 시제품입니다. 실물 보드에서 12건의 RAW 전송과 세로·가로 문서의 PDF 변환을 확인했습니다. 설치 파일은 [GitHub Releases](https://github.com/krtokia/pid-paper_is_dead/releases/latest)에서 제공합니다. 다른 PC에서의 설치 및 macOS는 아직 검증하지 않았습니다.
 
-## 시작하기
+## Windows 설치
+
+보드에 GitHub용 설치 드라이브가 있으면 Windows.exe를 열어 다운로드에 동의하세요. 런처가 배포 서명과 설치 파일을 검증한 뒤 다시 실행 여부를 묻습니다. Windows 게시자 인증은 별도입니다. 설치 중 qpdf 공식 GitHub 릴리스에서 검증 도구를 받으므로 인터넷이 필요합니다. 수신기가 준비되면 문서를 하나씩 인쇄하세요.
+
+이전 안내용 펌웨어에서는 [펌웨어 빌드 절차](docs/build.md)를 확인하거나 [설치 파일](https://github.com/krtokia/pid-paper_is_dead/releases/latest/download/PID-2350-Setup.exe)을 직접 받으세요. 직접 받을 때는 릴리스에 표시된 SHA-256과 비교하세요.
+
+## 개발용 CLI로 시작하기
 
 1. [Windows 개발 환경](docs/build.md)에 따라 도구를 준비하고 저장소 루트에서 `mise run check`를 실행합니다. 이 명령은 보드에 쓰지 않습니다.
 2. 대상 보드를 BOOTSEL 모드로 연결한 뒤 `build/usb-printer/usb_printer.uf2`를 해당 보드의 부트 드라이브에 복사합니다. 기존 펌웨어를 덮어씁니다.
@@ -40,4 +46,4 @@ Windows 앱 → PID-2350 인쇄 대기열 → USB Printer
 
 ## 라이선스
 
-PID-2350 자체 코드는 [GNU AGPL 버전 3](LICENSE)으로 제공합니다 (`AGPL-3.0-only`). TinyUSB에서 가져온 부분에는 파일별 MIT 고지가 남아 있습니다. 외부 SDK, Ghostscript, qpdf와 기타 의존성은 각자의 라이선스를 따릅니다. [설치 파일 재배포 시 확인할 사항](docs/r2-notices.md)을 참고하세요.
+PID-2350 자체 코드는 [GNU AGPL 버전 3](LICENSE)으로 제공합니다 (`AGPL-3.0-only`). TinyUSB에서 가져온 부분에는 파일별 MIT 고지가 남아 있습니다. 외부 SDK, Ghostscript, qpdf와 기타 의존성은 각자의 라이선스를 따릅니다. [설치 파일 재배포 시 확인할 사항](docs/third-party.md)을 참고하세요.

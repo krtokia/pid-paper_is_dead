@@ -1,5 +1,6 @@
 """Local transport fixtures. Compile a console-only test host, never the USB executable."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -10,9 +11,9 @@ import threading
 root = Path(sys.argv[1]).resolve()
 base = Path("windows/setup")
 pin = (base / "manifest.pub").read_text().strip()
-objects = {"/pid-2350/" + file.relative_to(root).as_posix(): file.read_bytes()
-           for file in root.rglob("*") if file.is_file()}
-assert len(objects) == 3
+version = json.loads((root / "manifest.json").read_bytes())["version"]
+objects = {file.name: file.read_bytes() for file in root.iterdir()}
+assert set(objects) == {"manifest.json", "manifest.sig", "PID-2350-Setup.exe"}
 seen = []
 mode = ""
 
@@ -23,12 +24,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         seen.append(self.path)
-        if mode == "redirect":
+        tag = "0.0.99999" if mode == "wrong-version" else version
+        prefix = f"/releases/download/v{tag}/"
+        if self.path == "/releases/latest/download/manifest.json":
+            dest = f"http://127.0.0.1:{port}{prefix}manifest.json"
+            if mode == "redirect":
+                dest = "/login"
+            if mode == "other-project":
+                dest = dest.replace("/releases/", "/other/releases/")
             self.send_response(302)
-            self.send_header("Location", "/login")
+            self.send_header("Location", dest)
             self.end_headers()
             return
-        data = objects.get(self.path)
+        if mode == "asset-redirect":
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{port}/login")
+            self.end_headers()
+            return
+        data = objects.get(self.path.removeprefix(prefix))
         if data is None:
             self.send_error(404)
             return
@@ -55,16 +68,17 @@ with tempfile.TemporaryDirectory(dir="build") as temp, ThreadingHTTPServer(("127
     port = server.server_port
     settings = Path(temp).resolve() / "Test.g.cs"
     settings.write_text('static class Release { public const string Url='
-                        f'"http://127.0.0.1:{port}/pid-2350/", Pin="{pin}"; }}', encoding="ascii")
-    exe = settings.with_name("R2HttpTest.exe")
+                        f'"http://127.0.0.1:{port}/releases/", Pin="{pin}"; }}', encoding="ascii")
+    exe = settings.with_name("ReleaseHttpTest.exe")
     csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     subprocess.run([csc, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/out:" + str(exe),
-                    settings, base / "R2.cs", Path("tests/R2Test.cs")], check=True)
+                    settings, base / "GitHubRelease.cs", Path("tests/ReleaseTest.cs")], check=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         for mode, expected, requests in [
-            ("normal", 0, 3), ("stream", 0, 3), ("redirect", 1, 1), ("limit", 1, 1),
-            ("html", 1, 2), ("bad-signature", 1, 2), ("short", 1, 3), ("corrupt", 1, 3)
+            ("normal", 0, 4), ("stream", 0, 4), ("redirect", 1, 1), ("limit", 1, 2),
+            ("other-project", 1, 1), ("asset-redirect", 1, 2), ("wrong-version", 1, 3),
+            ("html", 1, 3), ("bad-signature", 1, 3), ("short", 1, 4), ("corrupt", 1, 4)
         ]:
             seen.clear()
             result = subprocess.run([exe, "--fetch-test"], timeout=45)

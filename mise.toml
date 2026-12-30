@@ -25,5 +25,5 @@ description = "Receive one MS Publisher Color Printer job from PID-2350"
 run = "pwsh -NoProfile -File ./receiver/print.ps1"
 
 [tasks.release]
-description = "Build and sign a local Windows candidate. Supply a new version such as 0.2.1"
-run = "pwsh -NoProfile -File ./windows/setup/release.ps1"
+description = "Publish a signed Windows build on GitHub Releases. Supply a new version"
+run = "pwsh -NoProfile -File ./windows/setup/release.ps1 -Publish"

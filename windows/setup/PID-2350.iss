@@ -41,6 +41,9 @@ Name: startup; Description: "로그인 시 PID-2350 수신기 실행 / Start rec
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+#ifdef Candidate
+#include "qpdf.iss"
+#endif
 
 [Icons]
 Name: "{group}\PID-2350"; Filename: "{app}\PID-2350.exe"

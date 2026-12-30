@@ -49,13 +49,13 @@ mise run check
 
 `build/msc/usb_printer.uf2`는 읽기 전용 FAT12 드라이브를 추가합니다. 기본 시험판의 Windows.exe는 안내만 표시합니다. 기존 Authenticode 검증 시험인 `./tests/bootstrap.ps1`은 원본 배포 파일 `cache/gs10081w64.exe`가 필요합니다. 해당 시험은 서명만 검사하며 공급사 설치 파일을 실행하지 않습니다.
 
-트레이 앱, 수신기와 변환 도구가 포함된 로컬 설치 시험판은 `mise exec -- pwsh -NoProfile -File windows/setup/package.ps1`로 만듭니다. 설치 파일을 재배포하기 전 [제3자 고지와 소스 제공 조건](r2-notices.md)을 확인하세요.
+트레이 앱, 수신기와 변환 도구가 포함된 로컬 설치 시험판은 `mise exec -- pwsh -NoProfile -File windows/setup/package.ps1`로 만듭니다. 설치 파일을 재배포하기 전 [제3자 고지와 소스 제공 조건](third-party.md)을 확인하세요.
 
-## 4. 온라인 설치기
+## 4. GitHub Releases 설치기
 
-`./windows/setup/r2-build.ps1`과 `./windows/setup/drive.ps1 -Mode r2`를 순서대로 실행하면 `build/msc-r2/usb_printer.uf2`가 생성됩니다. [런처](../windows/setup/Bootstrap.cs)의 고정 HTTPS 주소와 [공개키](../windows/setup/manifest.pub)를 확인하세요. 이 저장소에는 서명 개인키와 호스팅된 설치 파일이 없습니다.
+`./windows/setup/github-build.ps1`과 `./windows/setup/drive.ps1 -Mode github`를 순서대로 실행하면 `build/msc-github/usb_printer.uf2`가 생성됩니다. [런처](../windows/setup/Bootstrap.cs)의 고정 HTTPS 주소와 [공개키](../windows/setup/manifest.pub)를 확인하세요. 안내용 또는 이전 서버용 보드는 이 이미지를 한 번 기록해야 합니다. 보드의 USB-C 단자로 연결하고 BOOT을 누른 채 RESET을 눌렀다 떼고 BOOT을 놓습니다. 대상 RP2350 부트 드라이브를 확인한 뒤 해당 UF2 하나만 복사하세요.
 
-런처는 다운로드 동의를 받은 뒤 [배포 정보](../windows/setup/R2.cs)의 RSA 서명과 유효 기간, 버전 경로, 설치 파일의 길이와 SHA-256을 확인합니다. 검증이 끝나면 실행 여부를 다시 묻습니다. 이 검증은 Windows의 게시자 인증과 별개입니다. 서명 키를 가진 배포자만 `mise run release <버전>`으로 로컬 후보를 만들 수 있습니다. 이 작업은 원격에 게시하지 않습니다.
+런처는 다운로드 동의를 받은 뒤 [배포 정보](../windows/setup/GitHubRelease.cs)의 RSA 서명과 유효 기간, 버전 경로, 설치 파일의 길이와 SHA-256을 확인합니다. 검증이 끝나면 실행 여부를 다시 묻습니다. 이 검증은 Windows의 게시자 인증과 별개입니다. [릴리스 빌드와 검증](packaging.md)을 참고하세요.
 
 ## 5. 실물 검사
 

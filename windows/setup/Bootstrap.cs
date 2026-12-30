@@ -11,9 +11,9 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("PID-2350 Setup")]
 [assembly: AssemblyProduct("PID-2350")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
 
-#if !R2_RELEASE
+#if !GITHUB_RELEASE
 internal static class Trust
 {
     [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
@@ -72,8 +72,8 @@ internal static class Setup
 {
     const string Title="PID-2350  |  Paper Is Dead";
     static bool Valid(string url, string pin) {
-#if R2_RELEASE
-        if (url!="https://r2.krtokia.dev/pid-2350/") return false;
+#if GITHUB_RELEASE
+        if (url!="https://github.com/krtokia/pid-paper_is_dead/releases/") return false;
         using (var key=CngKey.Import(Convert.FromBase64String(pin),CngKeyBlobFormat.GenericPublicBlob))
         using (var rsa=new RSACng(key)) return rsa.KeySize==3072;
 #else
@@ -84,7 +84,7 @@ internal static class Setup
             && System.Text.RegularExpressions.Regex.IsMatch(pin,@"\A[0-9A-Fa-f]{64}\z");
 #endif
     }
-#if !R2_RELEASE
+#if !GITHUB_RELEASE
     static void Download(string path) {
         const int max=256*1024*1024;
         var request=(HttpWebRequest)WebRequest.Create(Release.Url);
@@ -114,8 +114,8 @@ internal static class Setup
         Directory.CreateDirectory(dir);
         string path=Path.Combine(dir,"PID-2350-Setup.exe");
         try {
-#if R2_RELEASE
-            var manifest=R2.Load();
+#if GITHUB_RELEASE
+            var manifest=GitHubRelease.Load();
             manifest.Download(path);
 #else
             Download(path);
@@ -123,7 +123,7 @@ internal static class Setup
             // Preserve Internet zone and let the Windows shell apply its normal protections.
             File.WriteAllText(path+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\n");
             using (var locked=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read)) {
-#if R2_RELEASE
+#if GITHUB_RELEASE
                 manifest.Verify(locked);
                 string prompt="PID-2350 "+manifest.Version+" 배포 서명과 파일을 확인했습니다.\nWindows 게시자 인증은 별도입니다.\n설치 마법사를 열까요?";
 #else
@@ -145,7 +145,7 @@ internal static class Setup
     [STAThread]
     public static int Main(string[] args) {
         if (args.Length==1 && args[0]=="--check-config") return Valid(Release.Url,Release.Pin)?0:10;
-#if R2_RELEASE
+#if GITHUB_RELEASE
         if (args.Length==1 && args[0]=="--verify-online") {
             try { Install(true); return 0; }
             catch (WebException) { return 20; }

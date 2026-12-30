@@ -10,7 +10,10 @@ using System.Threading;
 internal static class Documents
 {
     internal const string Receiver = "pid-receiver.exe";
-    const string Gs = @"gs\bin\gswin64c.exe", Qpdf = @"qpdf\bin\qpdf.exe";
+    const string Gs = @"gs\bin\gswin64c.exe";
+    const string DownloadedQpdf = @"qpdf\qpdf-12.4.4-msvc64\bin\qpdf.exe";
+    static readonly string Qpdf = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DownloadedQpdf))
+        ? DownloadedQpdf : @"qpdf\bin\qpdf.exe";
     internal const string Header = "%!PS-Adobe-3.0\r\n", Trailer = "%%EOF\r\n\x04";
     internal static readonly ManualResetEvent Stop = new ManualResetEvent(false);
 

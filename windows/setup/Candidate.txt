@@ -1,8 +1,9 @@
 PID-2350  /  Paper Is Dead
-Windows 11 x64 시험 후보
+Windows 11 x64 공개 시험판
 
 현재 사용자에게 수신기와 PDF 변환 도구를 설치합니다. Windows 게시자 인증이 없는 시험 빌드입니다.
-다른 PC에 배포하기 전에 라이선스와 소스 제공 조건을 확인하세요.
+설치 중 qpdf 12.4.4를 공식 GitHub 릴리스에서 받아 파일의 SHA-256을 확인합니다.
+출처 및 소스 코드 https://github.com/krtokia/pid-paper_is_dead/releases
 Ghostscript (AGPL), qpdf (Apache 2.0) 등의 고지는 설치 폴더 licenses에 있습니다.
 
 이전 수신기가 있다면 먼저 종료하세요. 로그인 시 실행은 선택 사항입니다.
