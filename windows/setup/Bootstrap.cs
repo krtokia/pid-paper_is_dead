@@ -108,6 +108,26 @@ internal static class Setup
         }
     }
 #endif
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, ExactSpelling=true)]
+    static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(
+        string path, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+
+    static void MarkInternet(string path) {
+        // .NET Framework path validation rejects NTFS streams. Require a successful
+        // Internet-zone mark and read it back before offering to open the installer.
+        using (var handle=CreateFileW(path+":Zone.Identifier",0xC0000000,0,IntPtr.Zero,2,0,IntPtr.Zero)) {
+            if (handle.IsInvalid) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            using (var stream=new FileStream(handle,FileAccess.ReadWrite)) {
+                byte[] mark=System.Text.Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\n");
+                stream.Write(mark,0,mark.Length);
+                stream.Flush(true);
+                stream.Position=0;
+                foreach (byte b in mark)
+                    if (stream.ReadByte()!=b) throw new IOException("Internet zone check failed");
+            }
+        }
+    }
+
     static void Install(bool verifyOnly) {
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                 "PID-2350-Setup-"+Guid.NewGuid().ToString("N"));
@@ -121,7 +141,7 @@ internal static class Setup
             Download(path);
 #endif
             // Preserve Internet zone and let the Windows shell apply its normal protections.
-            File.WriteAllText(path+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\n");
+            MarkInternet(path);
             using (var locked=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read)) {
 #if GITHUB_RELEASE
                 manifest.Verify(locked);

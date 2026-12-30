@@ -16,16 +16,10 @@ internal class ReleaseTest
     public static int Main(string[] args)
     {
         if (args.Length==1 && args[0]=="--fetch-test") {
-            try {
-                GitHubRelease doc=GitHubRelease.Load();
-                // The test executable never launches any downloaded object.
-                var path=Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-                try {
-                    doc.Download(path);
-                    using (var file=File.OpenRead(path)) doc.Verify(file);
-                } finally { File.Delete(path); }
-                return 0;
-            } catch (Exception) { return 1; }
+            // Exercise the USB entry point, including NTFS Internet-zone marking.
+            int result=Setup.Main(new[]{"--verify-online"});
+            if (result!=0) return 1;
+            return System.Net.ServicePointManager.SecurityProtocol==System.Net.SecurityProtocolType.Tls12 ? 0 : 2;
         }
         const string cdn="https://release-assets.githubusercontent.com/github-production-release-asset/1518015313/abc-123?sig=test";
         GitHubRelease.Asset(cdn);

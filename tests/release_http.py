@@ -71,8 +71,10 @@ with tempfile.TemporaryDirectory(dir="build") as temp, ThreadingHTTPServer(("127
                         f'"http://127.0.0.1:{port}/releases/", Pin="{pin}"; }}', encoding="ascii")
     exe = settings.with_name("ReleaseHttpTest.exe")
     csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    subprocess.run([csc, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/out:" + str(exe),
-                    settings, base / "GitHubRelease.cs", Path("tests/ReleaseTest.cs")], check=True)
+    subprocess.run([csc, "/nologo", "/target:exe", "/platform:x64", "/optimize+",
+                    "/define:GITHUB_RELEASE", "/main:ReleaseTest", "/codepage:65001",
+                    "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/out:" + str(exe),
+                    settings, base / "Bootstrap.cs", base / "GitHubRelease.cs", Path("tests/ReleaseTest.cs")], check=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         for mode, expected, requests in [

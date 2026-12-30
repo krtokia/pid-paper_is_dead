@@ -104,6 +104,8 @@ internal sealed class GitHubRelease
 
     internal static GitHubRelease Load()
     {
+        // Framework csc builds without an app.config can default to SSL 3.0 and TLS 1.0.
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         string tag;
         using (var latest=Open(new Uri(Release.Url+"latest/download/manifest.json"))) {
             if (latest.StatusCode!=HttpStatusCode.Found) throw new InvalidDataException();
